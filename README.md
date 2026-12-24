@@ -11,20 +11,30 @@ A calm notch app for the Mac: your music and a shelf for files. Nothing moves un
 
 Click the notch or rest the pointer on it to open it. The settings are in the menu bar icon.
 
-Dollop uses about 25 MB of memory and no CPU while idle. It never connects to the internet.
+Dollop uses about 25 MB of memory and no CPU while idle. It never connects to the internet. You can try a working copy of the notch on [dollop.rajvishwakarma.in](https://dollop.rajvishwakarma.in).
 
 ## Install
 
 You need macOS 26 or later and a Mac with Apple silicon.
 
-1. Download `Dollop.dmg` from [Releases](../../releases), open it and drag Dollop to Applications.
-2. Run this in Terminal, then open Dollop:
+With [Homebrew](https://brew.sh), one line does everything:
+
+```bash
+brew install rajvishwakarma1/tap/dollop
+```
+
+Update it with `brew upgrade dollop`.
+
+Without Homebrew:
+
+1. Download [Dollop.dmg](https://github.com/rajvishwakarma1/dollop/releases/latest/download/Dollop.dmg), open it and drag Dollop to Applications.
+2. Run this in Terminal:
 
    ```bash
-   xattr -dr com.apple.quarantine /Applications/Dollop.app
+   xattr -dr com.apple.quarantine /Applications/Dollop.app && open /Applications/Dollop.app
    ```
 
-Step 2 is needed because Dollop is not notarised by Apple, which costs $99 a year. macOS blocks such downloads until you say that you trust them. If you would rather not, build it yourself.
+Dollop is not notarised by Apple, which costs $99 a year, so macOS blocks it until the "downloaded from the internet" mark is gone. Step 2 removes that mark, and Homebrew does it for you. If you would rather not, build Dollop yourself.
 
 ## Build
 
