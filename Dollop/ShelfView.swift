@@ -54,6 +54,7 @@ struct ShelfView: View {
 private struct FileTile: View {
     let files: [URL]
     let shelf: Shelf
+    @AppStorage("shareApp") private var shareApp = "AirDrop"
     @State private var thumbnail: NSImage?
 
     var body: some View {
@@ -74,7 +75,14 @@ private struct FileTile: View {
                 .hint(files.count > 1 ? "Drag all \(files.count)" : files[0].lastPathComponent, height: 54)
         }
         .overlay(DragSource(files: files, shelf: shelf))
-        .contextMenu { Button("Remove") { shelf.remove(files) } }
+        .contextMenu {
+            if let name = Share.name(of: shareApp) {
+                Button(Share.canOpen(files, in: shareApp) ? "Share with \(name)" : "Copy for \(name)") {
+                    Share.send(files, to: shareApp)
+                }
+            }
+            Button("Remove") { shelf.remove(files) }
+        }
         .task {
             guard files.count == 1 else { return }
             thumbnail = await Self.preview(of: files[0]) ?? NSWorkspace.shared.icon(forFile: files[0].path)
@@ -110,7 +118,10 @@ private struct DragSource: NSViewRepresentable {
         var files: [URL] = []
         var shelf: Shelf?
 
-        override func mouseDown(with event: NSEvent) {} // or the drag never gets here
+        /// Without this the drag never gets here.
+        override func mouseDown(with event: NSEvent) {
+            if event.clickCount == 2, files.count == 1 { NSWorkspace.shared.open(files[0]) }
+        }
 
         override func mouseDragged(with event: NSEvent) {
             guard let shelf else { return }

@@ -1,3 +1,4 @@
+import ServiceManagement
 import SwiftUI
 
 /// Opens from the menu bar, and with a right-click on the notch.
@@ -5,6 +6,7 @@ struct SettingsMenu: View {
     @AppStorage("hoverDelay") private var hoverDelay = 0.5
     @AppStorage("keepHours") private var keepHours = 0.0
     @AppStorage("shareApp") private var shareApp = "AirDrop"
+    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
         Picker("Open on Hover", selection: $hoverDelay) {
@@ -28,6 +30,12 @@ struct SettingsMenu: View {
             Text("Off").tag("")
         }
         .pickerStyle(.menu)
+        Toggle("Open at Login", isOn: Binding { opensAtLogin } set: { isOn in
+            try? isOn ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
+        })
+        .onReceive(NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)) { _ in
+            opensAtLogin = SMAppService.mainApp.status == .enabled // can also change in System Settings
+        }
         Divider()
         Button("Quit Dollop") { NSApp.terminate(nil) }
     }

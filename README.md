@@ -5,8 +5,8 @@ A calm notch app for the Mac: your music and a shelf for files. Nothing moves un
 ![Dollop open under the notch, with a song and four files](docs/dollop.png)
 
 - **Music:** the cover and moving bars sit beside the notch. Open it to pause or skip. Works with Spotify, YouTube in the browser and anything else macOS shows as playing.
-- **Shelf:** drop files on the notch, drag them out later. They stay where they are on disk, and can leave the shelf by themselves after an hour, a day or a week.
-- **Share:** send the shelf to AirDrop, Messages, Mail, or a chat app such as WhatsApp.
+- **Shelf:** drop files on the notch, drag them out later or double-click to open one. They stay where they are on disk, and can leave the shelf by themselves after an hour, a day or a week.
+- **Share:** send the shelf to AirDrop, Messages, Mail, or a chat app such as WhatsApp. Right-click a file to send just that one.
 - **Any display:** a screen without a notch gets a small pill instead.
 
 Click the notch or rest the pointer on it to open it. The settings are in the menu bar icon.
