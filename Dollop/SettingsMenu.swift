@@ -1,0 +1,34 @@
+import SwiftUI
+
+/// Opens from the menu bar, and with a right-click on the notch.
+struct SettingsMenu: View {
+    @AppStorage("hoverDelay") private var hoverDelay = 0.5
+    @AppStorage("keepHours") private var keepHours = 0.0
+    @AppStorage("shareApp") private var shareApp = "AirDrop"
+
+    var body: some View {
+        Picker("Open on Hover", selection: $hoverDelay) {
+            Text("After 0.3 Seconds").tag(0.3)
+            Text("After 0.5 Seconds").tag(0.5)
+            Text("After 1 Second").tag(1.0)
+            Text("Never").tag(0.0)
+        }
+        .pickerStyle(.menu)
+        Picker("Keep Files", selection: $keepHours) {
+            Text("Until I Clear Them").tag(0.0)
+            Text("For 1 Hour").tag(1.0)
+            Text("For 4 Hours").tag(4.0)
+            Text("For 12 Hours").tag(12.0)
+            Text("For 1 Day").tag(24.0)
+            Text("For 1 Week").tag(168.0)
+        }
+        .pickerStyle(.menu)
+        Picker("Share Button", selection: $shareApp) {
+            ForEach(Share.installed, id: \.self) { Text(Share.name(of: $0) ?? $0) }
+            Text("Off").tag("")
+        }
+        .pickerStyle(.menu)
+        Divider()
+        Button("Quit Dollop") { NSApp.terminate(nil) }
+    }
+}
