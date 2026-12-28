@@ -94,7 +94,8 @@ struct PressStyle: ButtonStyle {
     }
 }
 
-/// Core Animation runs the bars, so Dollop itself does nothing while they move.
+/// Dollop moves the bars itself. Core Animation can do it too, but as soon as anything else animates,
+/// such as the bars on a second screen, macOS draws at full speed and that costs half a core.
 private struct Bars: NSViewRepresentable {
     static let size = CGSize(width: 16, height: 14)
 
@@ -107,6 +108,8 @@ private struct Bars: NSViewRepresentable {
         var isPlaying = false {
             didSet { if isPlaying != oldValue { update() } }
         }
+
+        private var moving: Task<Void, Never>?
 
         private let bars = (0..<4).map { index in
             let bar = CALayer()
@@ -126,19 +129,23 @@ private struct Bars: NSViewRepresentable {
         required init?(coder: NSCoder) { fatalError() }
 
         private func update() {
-            for (bar, duration) in zip(bars, [0.42, 0.56, 0.48, 0.64]) {
-                guard isPlaying else { bar.removeAllAnimations(); continue }
-                let beat = CABasicAnimation(keyPath: "bounds.size.height")
-                beat.fromValue = 4
-                beat.toValue = Bars.size.height
-                beat.duration = duration
-                beat.autoreverses = true
-                beat.repeatCount = .infinity
-                beat.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                // Drawn at full speed, four small bars cost macOS 15% of a core. This way it is 5%.
-                beat.preferredFrameRateRange = CAFrameRateRange(minimum: 8, maximum: 15, preferred: 15)
-                bar.add(beat, forKey: "beat")
+            moving?.cancel()
+            guard isPlaying else { return bars.forEach { $0.bounds.size.height = 3 } }
+            moving = Task { [weak self] in
+                while !Task.isCancelled, let self {
+                    self.move()
+                    try? await Task.sleep(for: .seconds(1.0 / 15))
+                }
             }
+        }
+
+        private func move() {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            for (bar, beat) in zip(bars, [0.42, 0.56, 0.48, 0.64]) {
+                bar.bounds.size.height = 9 - 5 * cos(CACurrentMediaTime() * .pi / beat)
+            }
+            CATransaction.commit()
         }
     }
 }
