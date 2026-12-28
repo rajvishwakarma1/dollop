@@ -7,32 +7,40 @@ enum Share {
     ]
 
     /// These don't show up in the share menu of macOS.
-    private static let chatApps = [
+    private static let apps = [
         "net.whatsapp.WhatsApp", "ru.keepcoder.Telegram", "org.whispersystems.signal-desktop", "com.hnc.Discord",
-        "com.tinyspeck.slackmacgap", "com.microsoft.teams2", "com.pumble.desktop",
+        "com.tinyspeck.slackmacgap", "com.microsoft.teams2", "com.pumble.desktop", "org.localsend.localsendApp",
     ]
 
-    static var installed: [String] { services.map(\.key) + chatApps.filter { url(of: $0) != nil } }
+    static var installed: [String] { services.map(\.key) + apps.filter { url(of: $0) != nil } }
 
     static func name(of app: String) -> String? {
         service(of: app) == nil ? url(of: app)?.deletingPathExtension().lastPathComponent : app
     }
 
-    /// WhatsApp takes pictures and videos directly, but other files have to be pasted.
+    /// WhatsApp takes pictures and videos directly, but other files have to be pasted. So do links and text, in any app.
     static func canOpen(_ files: [URL], in app: String) -> Bool {
         guard let url = url(of: app) else { return true }
-        return files.allSatisfy { NSWorkspace.shared.urlsForApplications(toOpen: $0).contains(url) }
+        return files.allSatisfy { file in
+            var accepts: DarwinBoolean = false
+            LSCanURLAcceptURL(file as CFURL, url as CFURL, .viewer, .acceptDefault, &accepts)
+            return accepts.boolValue && !Shelf.isClip(file)
+        }
     }
 
     static func send(_ files: [URL], to app: String) {
-        if let service = service(of: app) {
-            NSSharingService(named: service)?.perform(withItems: files)
+        if let name = service(of: app), let service = NSSharingService(named: name) {
+            // AirDrop doesn't take text, but it does take the file the text is in.
+            service.perform(withItems: files.map { file in
+                let content = Shelf.content(of: file)
+                return service.canPerform(withItems: [content]) ? content : file
+            })
         } else if let url = url(of: app) {
             if canOpen(files, in: app) {
                 NSWorkspace.shared.open(files, withApplicationAt: url, configuration: NSWorkspace.OpenConfiguration())
             } else {
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.writeObjects(files as [NSURL])
+                NSPasteboard.general.writeObjects(files.map(Shelf.pasteboardItem))
                 NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
             }
         }

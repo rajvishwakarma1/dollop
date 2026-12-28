@@ -33,7 +33,7 @@ struct ShelfView: View {
                             Share.send(shelf.files, to: shareApp)
                             copied = shelf.files
                         }
-                        .hint(isCopied ? "Copied. Press ⌘V in a chat" : hasToPaste ? "Copy for \(name)" : name)
+                        .hint(isCopied ? "Copied. Press ⌘V in \(name)" : hasToPaste ? "Copy for \(name)" : name)
                     }
                     Button("Clear", systemImage: "trash") { shelf.remove(shelf.files) }
                         .hint("Clear")
@@ -67,12 +67,12 @@ private struct FileTile: View {
                 }
             }
             .frame(width: 38, height: 38)
-            Text(files.count > 1 ? "All \(files.count)" : files[0].lastPathComponent)
+            Text(files.count > 1 ? "All \(files.count)" : Shelf.name(of: files[0]))
                 .font(.system(size: 10))
                 .lineLimit(1)
-                .truncationMode(.middle)
+                .truncationMode(Shelf.isClip(files[0]) ? .tail : .middle)
                 .frame(width: 62)
-                .hint(files.count > 1 ? "Drag all \(files.count)" : files[0].lastPathComponent, height: 54)
+                .hint(files.count > 1 ? "Drag all \(files.count)" : Shelf.name(of: files[0]), height: 54)
         }
         .overlay(DragSource(files: files, shelf: shelf))
         .contextMenu {
@@ -120,13 +120,14 @@ private struct DragSource: NSViewRepresentable {
 
         /// Without this the drag never gets here.
         override func mouseDown(with event: NSEvent) {
-            if event.clickCount == 2, files.count == 1 { NSWorkspace.shared.open(files[0]) }
+            guard event.clickCount == 2, files.count == 1 else { return }
+            NSWorkspace.shared.open(Shelf.content(of: files[0]) as? URL ?? files[0])
         }
 
         override func mouseDragged(with event: NSEvent) {
             guard let shelf else { return }
             let items = files.enumerated().map { index, file in
-                let item = NSDraggingItem(pasteboardWriter: file as NSURL)
+                let item = NSDraggingItem(pasteboardWriter: Shelf.pasteboardItem(for: file))
                 let shift = CGFloat(min(index, 3)) * 4
                 item.setDraggingFrame(
                     CGRect(x: 12 + shift, y: bounds.height - 38 - shift, width: 38, height: 38),
@@ -134,6 +135,7 @@ private struct DragSource: NSViewRepresentable {
                 )
                 return item
             }
+            shelf.dragged = files
             beginDraggingSession(with: items, event: event, source: shelf)
         }
     }

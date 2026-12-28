@@ -7,8 +7,18 @@ struct SettingsMenu: View {
     @AppStorage("keepHours") private var keepHours = 0.0
     @AppStorage("shareApp") private var shareApp = "AirDrop"
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var awakeHours = KeepAwake.hours
 
     var body: some View {
+        Picker("Keep Awake", selection: Binding { awakeHours } set: { KeepAwake.hours = $0 }) {
+            Text("Off").tag(nil as Double?)
+            Text("Until I Turn It Off").tag(0.0 as Double?)
+            Text("For 1 Hour").tag(1.0 as Double?)
+            Text("For 2 Hours").tag(2.0 as Double?)
+            Text("For 5 Hours").tag(5.0 as Double?)
+        }
+        .pickerStyle(.menu)
+        Divider()
         Picker("Open on Hover", selection: $hoverDelay) {
             Text("After 0.3 Seconds").tag(0.3)
             Text("After 0.5 Seconds").tag(0.5)
@@ -35,6 +45,7 @@ struct SettingsMenu: View {
         })
         .onReceive(NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)) { _ in
             opensAtLogin = SMAppService.mainApp.status == .enabled // can also change in System Settings
+            awakeHours = KeepAwake.hours // ends by itself
         }
         Divider()
         Button("Quit Dollop") { NSApp.terminate(nil) }

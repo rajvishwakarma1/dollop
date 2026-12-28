@@ -126,7 +126,7 @@ private struct PointerArea: NSViewRepresentable {
             addTrackingArea(NSTrackingArea(
                 rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self
             ))
-            registerForDraggedTypes([.fileURL] + NSFilePromiseReceiver.readableDraggedTypes.map { .init($0) })
+            registerForDraggedTypes([.fileURL, .URL, .string] + NSFilePromiseReceiver.readableDraggedTypes.map { .init($0) })
         }
 
         @available(*, unavailable)
