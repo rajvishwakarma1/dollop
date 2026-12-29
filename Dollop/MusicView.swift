@@ -83,11 +83,12 @@ struct MusicView: View {
 }
 
 struct PressStyle: ButtonStyle {
+    var width: CGFloat? = 40
     var height: CGFloat = 34
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .frame(width: 40, height: height)
+            .frame(width: width, height: height)
             .contentShape(.rect)
             .scaleEffect(configuration.isPressed ? 0.85 : 1)
             .animation(.spring(duration: 0.2, bounce: 0), value: configuration.isPressed)

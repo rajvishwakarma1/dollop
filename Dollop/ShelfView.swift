@@ -7,7 +7,6 @@ struct ShelfView: View {
     let shelf: Shelf
     let isDropping: Bool
     @AppStorage("shareApp") private var shareApp = "AirDrop"
-    @State private var copied: [URL]?
 
     var body: some View {
         HStack(spacing: 4) {
@@ -26,14 +25,9 @@ struct ShelfView: View {
                 .scrollIndicators(.never)
                 VStack(spacing: 0) {
                     if let name = Share.name(of: shareApp) {
-                        let hasToPaste = !Share.canOpen(shelf.files, in: shareApp)
-                        let isCopied = hasToPaste && copied == shelf.files
                         let icon = shareApp == "AirDrop" ? "dot.radiowaves.left.and.right" : "paperplane"
-                        Button(name, systemImage: isCopied ? "checkmark" : icon) {
-                            Share.send(shelf.files, to: shareApp)
-                            copied = shelf.files
-                        }
-                        .hint(isCopied ? "Copied. Press ⌘V in \(name)" : hasToPaste ? "Copy for \(name)" : name)
+                        Button(name, systemImage: icon) { Share.send(shelf.files, to: shareApp) }
+                            .hint(Share.hasToPaste(shelf.files, in: shareApp) ? "Paste in \(name)" : name)
                     }
                     Button("Clear", systemImage: "trash") { shelf.remove(shelf.files) }
                         .hint("Clear")
@@ -77,7 +71,7 @@ private struct FileTile: View {
         .overlay(DragSource(files: files, shelf: shelf))
         .contextMenu {
             if let name = Share.name(of: shareApp) {
-                Button(Share.canOpen(files, in: shareApp) ? "Share with \(name)" : "Copy for \(name)") {
+                Button(Share.hasToPaste(files, in: shareApp) ? "Paste in \(name)" : "Share with \(name)") {
                     Share.send(files, to: shareApp)
                 }
             }

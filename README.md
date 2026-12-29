@@ -6,11 +6,11 @@ A calm notch app for the Mac: your music, and a shelf for files, links and text.
 
 - **Music:** the cover and moving bars sit beside the notch. Open it to pause or skip. Works with Spotify, YouTube in the browser and anything else macOS shows as playing.
 - **Shelf:** drop files, links or text on the notch, drag them out later or double-click to open one. Files stay where they are on disk. Everything can leave the shelf by itself after an hour, a day or a week.
-- **Share:** send the shelf to AirDrop, Messages, Mail, a chat app such as WhatsApp, or your phone with [LocalSend](https://localsend.org). Right-click a file to send just that one.
-- **Keep Awake:** the screen stays on until you turn it off, or for 1, 2 or 5 hours.
+- **Share:** send the shelf to AirDrop, Messages, Mail, a chat app such as WhatsApp, or your phone with [LocalSend](https://localsend.org). Where an app only takes pasted files, Dollop pastes them into the open chat and you press send. Right-click a file to send just that one.
+- **Keep Awake:** click the cup in the notch and the screen stays on for 1, 2, 4 or 8 hours, or until you turn it off. A line around the notch gets shorter as the time runs out.
 - **Any display:** a screen without a notch gets a small pill instead.
 
-Click the notch or rest the pointer on it to open it. The settings are in the menu bar icon.
+Click the notch or rest the pointer on it to open it. For the settings, use the menu bar icon or open Dollop again.
 
 Dollop uses about 25 MB of memory and no CPU while idle. It never connects to the internet. You can try a working copy of the notch on [dollop.rajvishwakarma.in](https://dollop.rajvishwakarma.in).
 

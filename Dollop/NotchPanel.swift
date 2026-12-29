@@ -8,10 +8,17 @@ final class NotchPanel: NSPanel {
 
     private let music: Music
     private let shelf: Shelf
+    private let awake: KeepAwake
+    private let drags: DragWatch
+    private(set) var home: NSScreen?
+    /// Where the shelf is while it is with the pointer instead of in the notch.
+    private(set) var spot: CGRect?
 
-    init(music: Music, shelf: Shelf) {
+    init(music: Music, shelf: Shelf, awake: KeepAwake, drags: DragWatch) {
         self.music = music
         self.shelf = shelf
+        self.awake = awake
+        self.drags = drags
         super.init(
             contentRect: CGRect(origin: .zero, size: Self.size),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false
@@ -26,6 +33,48 @@ final class NotchPanel: NSPanel {
     }
 
     func place(on screen: NSScreen) {
+        home = screen
+        spot = nil
+        show(on: screen)
+        setFrame(homeFrame(on: screen), display: true)
+        orderFrontRegardless()
+    }
+
+    /// The shelf leaves the notch and opens around the pointer.
+    func call(to pointer: CGPoint) {
+        guard let home, spot == nil else { return }
+        let area = home.visibleFrame.insetBy(dx: 210, dy: 50)
+        let x = min(max(pointer.x, area.minX), area.maxX), y = min(max(pointer.y, area.minY), area.maxY)
+        let spot = CGRect(origin: CGPoint(x: x - Self.size.width / 2, y: y + 44 - Self.size.height), size: Self.size)
+        self.spot = spot
+        show(on: home)
+        fly(to: spot)
+    }
+
+    func goHome() {
+        guard let home, spot != nil else { return }
+        spot = nil
+        show(on: home)
+        fly(to: homeFrame(on: home))
+    }
+
+    private func fly(to frame: CGRect) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.35
+            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.3, 1)
+            animator().setFrame(frame, display: true)
+        }
+    }
+
+    private func homeFrame(on screen: NSScreen) -> CGRect {
+        CGRect(
+            x: screen.frame.midX - Self.size.width / 2,
+            y: screen.frame.maxY - Self.size.height + NotchView.overhang,
+            width: Self.size.width, height: Self.size.height
+        )
+    }
+
+    private func show(on screen: NSScreen) {
         let menuBar = screen.frame.maxY - screen.visibleFrame.maxY
         // Without a notch it is a pill that floats in the menu bar.
         var notch = CGSize(width: 100, height: max(menuBar, 24) - 2 * NotchView.pillGap)
@@ -35,7 +84,14 @@ final class NotchPanel: NSPanel {
             notch = CGSize(width: screen.frame.width - left.width - right.width, height: max(menuBar, left.height))
             isPill = false
         }
-        let view = NotchView(screen: screen, notch: notch, isPill: isPill, music: music, shelf: shelf)
+        if spot != nil {
+            notch.height = 10
+            isPill = true
+        }
+        let view = NotchView(
+            screen: screen, notch: notch, isPill: isPill, music: music, shelf: shelf, awake: awake, drags: drags,
+            isCalled: spot != nil
+        )
         if let host = contentView as? NSHostingView<NotchView> {
             host.rootView = view
         } else {
@@ -44,15 +100,6 @@ final class NotchPanel: NSPanel {
             host.sizingOptions = []
             contentView = host
         }
-        setFrame(
-            CGRect(
-                x: screen.frame.midX - Self.size.width / 2,
-                y: screen.frame.maxY - Self.size.height + NotchView.overhang,
-                width: Self.size.width, height: Self.size.height
-            ),
-            display: true
-        )
-        orderFrontRegardless()
     }
 
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }

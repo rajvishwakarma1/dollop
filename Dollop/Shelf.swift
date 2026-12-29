@@ -12,6 +12,10 @@ final class Shelf: NSObject, NSDraggingSource {
     private var added = UserDefaults.standard.dictionary(forKey: "shelf") as? [String: Date] ?? [:] {
         didSet { UserDefaults.standard.set(added, forKey: "shelf") }
     }
+    /// What it takes.
+    static let types: [NSPasteboard.PasteboardType] =
+        [.fileURL, .URL, .string] + NSFilePromiseReceiver.readableDraggedTypes.map { .init($0) }
+
     /// What is being dragged out right now.
     var dragged: [URL] = []
 
