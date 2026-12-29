@@ -10,14 +10,14 @@ final class SettingsWindow: NSObject, NSApplicationDelegate {
     }
 
     static func open() {
-        if let settings = running.first {
-            settings.activate()
-            return
-        }
+        close() // may be on another desktop
+        NSApp.activate()
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         configuration.arguments = [argument]
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration)
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { settings, _ in
+            settings?.activate(from: .current) // only the active app can hand that on
+        }
     }
 
     static func close() { running.forEach { $0.terminate() } }
@@ -32,7 +32,9 @@ final class SettingsWindow: NSObject, NSApplicationDelegate {
         window.title = "Dollop"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        window.setContentSize(content.view.fittingSize)
+        var size = content.view.fittingSize
+        size.height = min(size.height, NSScreen.main?.visibleFrame.height ?? size.height) // then it scrolls
+        window.setContentSize(size)
         window.center()
         self.window = window
 
@@ -44,6 +46,7 @@ final class SettingsWindow: NSObject, NSApplicationDelegate {
 
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless() // macOS may refuse to make it the active app
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

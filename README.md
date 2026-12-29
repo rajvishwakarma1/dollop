@@ -10,7 +10,7 @@ A calm notch app for the Mac: your music, and a shelf for files, links and text.
 - **Keep Awake:** click the cup in the notch and the screen stays on for 1, 2, 4 or 8 hours, or until you turn it off. A line around the notch gets shorter as the time runs out.
 - **Any display:** a screen without a notch gets a small pill instead.
 
-Click the notch or rest the pointer on it to open it. For the settings, use the menu bar icon or open Dollop again.
+Click the notch or rest the pointer on it to open it. For the settings, use the menu bar icon or open Dollop again. Music, Keep Awake and the shelf each have a switch there, and what is off doesn't run.
 
 Dollop uses about 25 MB of memory and no CPU while idle. It never connects to the internet. You can try a working copy of the notch on [dollop.rajvishwakarma.in](https://dollop.rajvishwakarma.in).
 

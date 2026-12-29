@@ -3,8 +3,16 @@ import SwiftUI
 /// Opens from the menu bar, and with a right-click on the notch.
 struct SettingsMenu: View {
     @Bindable var awake: KeepAwake
+    @AppStorage("usesAwake") private var usesAwake = true
 
     var body: some View {
+        if usesAwake { choices }
+        Button("Settings…") { SettingsWindow.open() }
+            .keyboardShortcut(",")
+        Button("Quit Dollop") { NSApp.terminate(nil) }
+    }
+
+    @ViewBuilder private var choices: some View {
         Picker(selection: $awake.hours) {
             Text("Off").tag(nil as Double?)
             Text("Until I Turn It Off").tag(0.0 as Double?)
@@ -17,8 +25,5 @@ struct SettingsMenu: View {
         }
         .pickerStyle(.menu)
         Divider()
-        Button("Settings…") { SettingsWindow.open() }
-            .keyboardShortcut(",")
-        Button("Quit Dollop") { NSApp.terminate(nil) }
     }
 }

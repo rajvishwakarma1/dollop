@@ -7,20 +7,24 @@ final class DragWatch {
     /// Where the pointer is, while something the shelf takes is dragged near the top of a screen.
     private(set) var pointer: CGPoint?
 
+    @ObservationIgnored var isOn = false {
+        didSet {
+            guard isOn != oldValue else { return }
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = isOn ? NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
+                self?.follow(event)
+            } : nil
+        }
+    }
     @ObservationIgnored var onShake: (CGPoint) -> Void = { _ in }
     @ObservationIgnored var onMove: (CGPoint) -> Void = { _ in }
     @ObservationIgnored var onEnd: () -> Void = {}
 
+    @ObservationIgnored private var monitor: Any?
     private let pasteboard = NSPasteboard(name: .drag)
     @ObservationIgnored private var lastDrag = 0
     @ObservationIgnored private var isDragging = false
     @ObservationIgnored private var shake = Shake()
-
-    init() {
-        NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
-            self?.follow(event)
-        }
-    }
 
     private func follow(_ event: NSEvent) {
         if event.type == .leftMouseDown { lastDrag = pasteboard.changeCount }

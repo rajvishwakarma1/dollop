@@ -20,18 +20,35 @@ final class Music {
     /// True while playing and for a moment after, so skipping a song doesn't close the notch.
     private(set) var isActive = false
 
+    /// The helper only runs while this is on.
+    @ObservationIgnored var isOn = false {
+        didSet {
+            guard isOn != oldValue else { return }
+            listening?.cancel()
+            helper?.terminate()
+            if isOn { return listening = Task { await keepListening() } }
+            settle?.cancel()
+            show(Track())
+            isActive = false
+        }
+    }
+
+    @ObservationIgnored private var listening: Task<Void, Never>?
+    @ObservationIgnored private var helper: Process?
     @ObservationIgnored private var input: FileHandle?
     @ObservationIgnored private var settle: Task<Void, Never>?
     @ObservationIgnored private var dropCover: Task<Void, Never>?
 
     init() {
         signal(SIGPIPE, SIG_IGN) // the helper may be gone when a button is pressed
-        Task {
-            while true {
-                try? await listen()
-                update(Track())
-                try? await Task.sleep(for: .seconds(30))
-            }
+    }
+
+    private func keepListening() async {
+        while !Task.isCancelled {
+            try? await listen()
+            if Task.isCancelled { return }
+            update(Track())
+            try? await Task.sleep(for: .seconds(30))
         }
     }
 
@@ -50,8 +67,10 @@ final class Music {
         helper.standardInput = stdin
         helper.standardOutput = stdout
         try helper.run()
+        self.helper = helper
         input = stdin.fileHandleForWriting
         for try await line in stdout.fileHandleForReading.bytes.lines {
+            try Task.checkCancellation()
             update(try JSONDecoder().decode(Track.self, from: Data(line.utf8)))
         }
     }

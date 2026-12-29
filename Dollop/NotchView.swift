@@ -22,6 +22,9 @@ struct NotchView: View {
     /// The shelf left the notch and came to the pointer.
     let isCalled: Bool
     @AppStorage("hoverDelay") private var hoverDelay = 0.5
+    @AppStorage("usesMusic") private var usesMusic = true
+    @AppStorage("usesShelf") private var usesShelf = true
+    @AppStorage("usesAwake") private var usesAwake = true
     @State private var ownState = NotchState.closed
     @State private var isDropping = false
     /// How long to keep the screen on.
@@ -52,7 +55,7 @@ struct NotchView: View {
                     .offset(y: notch.height + (hasTrack ? MusicView.compactHeight : 0))
                     .transition(.opacity)
             }
-            if state == .open, !isCalled {
+            if state == .open, !isCalled, usesAwake {
                 AwakeButton(awake: awake) { isChoosing.toggle() }
                     .frame(height: notch.height)
                     .offset(x: 16)
@@ -83,7 +86,7 @@ struct NotchView: View {
             if isPill { Color.black.opacity(0.01).frame(height: Self.overhang + Self.pillGap + 2) }
         }
         .contentShape(.rect)
-        .background(PointerArea(shelf: shelf) { inside in
+        .background(PointerArea(shelf: shelf, takesDrops: usesShelf) { inside in
             ownState = inside ? (state == .closed ? .peek : state) : .closed
         } onDrag: { inside, isNew in
             ownState = inside ? .open : .closed
@@ -108,6 +111,9 @@ struct NotchView: View {
         }
         .onAppear { isFullScreen = screen.isShowingFullScreen }
         .onChange(of: isCalled) { ownState = .closed }
+        .onChange(of: usesMusic, initial: true) { music.isOn = usesMusic }
+        .onChange(of: usesShelf, initial: true) { drags.isOn = usesShelf }
+        .onChange(of: usesAwake) { awake.hours = nil }
     }
 
     private struct Layout: Hashable {
@@ -140,7 +146,7 @@ struct NotchView: View {
 
     private var state: NotchState { isCalled ? .open : ownState }
     private var hasTrack: Bool { music.track.title != nil && !isCalled }
-    private var showsShelf: Bool { isCalled || isDropping || !shelf.files.isEmpty }
+    private var showsShelf: Bool { isCalled || isDropping || usesShelf && !shelf.files.isEmpty }
 
     /// A film in full screen should not have anything moving above it.
     private var showsMusic: Bool { music.isActive && !(isFullScreen && state == .closed) }
@@ -186,22 +192,31 @@ struct NotchView: View {
 /// Reports the pointer and dragged files. `onHover` stays silent while another app is active, which is always the case here.
 private struct PointerArea: NSViewRepresentable {
     let shelf: Shelf
+    let takesDrops: Bool
     let onHover: (Bool) -> Void
     /// Whether something is being dragged over it, and whether that comes from outside the shelf.
     let onDrag: (_ inside: Bool, _ isNew: Bool) -> Void
 
     func makeNSView(context: Context) -> AreaView { AreaView() }
-    func updateNSView(_ view: AreaView, context: Context) { view.area = self }
+    func updateNSView(_ view: AreaView, context: Context) {
+        view.area = self
+        view.takesDrops = takesDrops
+    }
 
     final class AreaView: NSView {
         var area: PointerArea?
+        var takesDrops = false {
+            didSet {
+                guard takesDrops != oldValue else { return }
+                if takesDrops { registerForDraggedTypes(Shelf.types) } else { unregisterDraggedTypes() }
+            }
+        }
 
         init() {
             super.init(frame: .zero)
             addTrackingArea(NSTrackingArea(
                 rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self
             ))
-            registerForDraggedTypes(Shelf.types)
         }
 
         @available(*, unavailable)
